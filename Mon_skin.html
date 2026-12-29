@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon skin dans la carte</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--fond:#0a0b14;--ink:#f4efe6;--doux:#b9b3c4;--feu:#ffa24a;--ligne:#2c2b40;--case:#14152299}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:22px;margin:0 0 10px}
+p{margin:0 0 14px;max-width:62ch}
+button,.bouton{font:inherit;font-weight:600;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:var(--feu);color:#1a1006;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button:disabled{background:#3a394c;color:#8f8b9c;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.second{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #56536e}
+a{color:var(--feu)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1060px;margin:auto;padding:clamp(24px,5vw,56px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 12px}
+input[type=text]{flex:1 1 220px;font:inherit;min-height:48px;padding:0 14px;border-radius:8px;border:2px solid #56536e;background:#11121d;color:var(--ink)}
+#depot{border:2px dashed #56536e;border-radius:12px;padding:22px;text-align:center;margin:8px 0 14px;cursor:pointer}
+#depot.dessus{border-color:var(--feu);background:#ffa24a18}
+#etat{min-height:1.6em;color:var(--doux)}#etat.non{color:#ff9d8a}
+.scene{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/5}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}.scene canvas:active{cursor:grabbing}
+.scene p{position:absolute;inset:auto 0 12px;margin:0;text-align:center;font-size:14px;color:#d8d2dd;pointer-events:none;max-width:none}
+@media(min-width:761px){.apercu{position:sticky;top:24px}}
+fieldset{border:0;padding:0;margin:14px 0;display:flex;gap:18px;flex-wrap:wrap}
+label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+[hidden]{display:none!important}
+input[type=radio]{width:20px;height:20px;accent-color:var(--feu)}
+ol{padding-left:22px;margin:0}li{margin-bottom:8px}
+.suite{border-top:1px solid var(--ligne);margin-top:26px;padding-top:22px}
+</style>
+<main>
+<section>
+<h1>Mets ton skin dans la carte</h1>
+<p>À faire <strong>une seule fois</strong>, avant de jouer. Ton personnage aura ton skin dans toutes les scènes.</p>
+<form id="cherche"><input type="text" id="pseudo" aria-label="Ton pseudo Minecraft" placeholder="Ton pseudo Minecraft" maxlength="16" autocomplete="off" spellcheck="false"><button>Trouver mon skin</button></form>
+<div id="depot" role="button" tabindex="0">ou dépose ici le fichier <strong>.png</strong> de ton skin<br>(clique pour le choisir)</div>
+<input type="file" id="fichier" accept="image/png" hidden>
+<p id="etat" role="status">Tape ton pseudo ou dépose ton skin.</p>
+<fieldset id="bras" hidden><label><input type="radio" name="b" id="larges" value="0">Bras larges</label><label><input type="radio" name="b" id="fins" value="1">Bras fins</label></fieldset>
+<button id="donne" disabled>Télécharger mon pack</button>
+<div class="suite">
+<h2>Ensuite, dans Minecraft</h2>
+<ol><li>Ouvre Options, puis Packs de ressources.</li><li>Glisse le fichier <strong>Mon_skin.zip</strong> dans la fenêtre du jeu.</li><li>Clique dessus, puis monte-le <strong>tout en haut</strong>, au-dessus du pack de la carte.</li><li>Clique sur Terminé. C'est fini, tu n'auras plus à le refaire.</li></ol>
+</div>
+</section>
+<section class="apercu" aria-label="Aperçu"><div class="scene"><canvas id="vue" role="img" aria-label="Ton personnage flotte devant un trou noir"></canvas><p id="aide">Ton personnage apparaîtra ici</p></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),C=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;return[c,g]};
+let skin=null,fins=false;
+const dit=(t,non)=>{$('etat').textContent=t;$('etat').className=non?'non':''};
+// les anciens skins (64 x 32) deviennent des skins 64 x 64
+function normal(im){const[c,g]=C(64,64);g.drawImage(im,0,0);if(im.height===32){const m=(sx,sy,w,h,dx,dy)=>{g.save();g.translate(dx+w,dy);g.scale(-1,1);g.drawImage(im,sx,sy,w,h,0,0,w,h);g.restore()};for(const[s,d]of[[0,16],[40,32]]){m(s+4,16,4,4,d+4,48);m(s+8,16,4,4,d+8,48);m(s+8,20,4,12,d,52);m(s+4,20,4,12,d+4,52);m(s,20,4,12,d+8,52);m(s+12,20,4,12,d+12,52)}}return c}
+const vide=(c,x,y)=>c.getContext('2d').getImageData(x,y,1,1).data[3]===0;
+// bras fins vers bras larges, et la veste, les manches, le pantalon poses sur le corps
+function pour(c){const[r,g]=C(64,64);g.drawImage(c,0,0);if(fins)for(const[x,y]of[[40,16],[40,32],[32,48],[48,48]]){g.clearRect(x,y,16,16);for(const[a,b,w,h,A,W]of[[4,0,3,4,4,4],[7,0,3,4,8,4],[0,4,4,12,0,4],[4,4,3,12,4,4],[7,4,4,12,8,4],[11,4,3,12,12,4]])g.drawImage(c,x+a,y+b,w,h,x+A,y+b,W,h)}
+const[t,k]=C(64,64);k.drawImage(r,0,0);for(const[ox,oy,w,bx,by]of[[16,32,24,16,16],[40,32,16,40,16],[48,48,16,32,48],[0,32,16,0,16],[0,48,16,16,48]])g.drawImage(t,ox,oy,w,16,bx,by,w,16);return r}
+// ---- l'apercu en 3D : le trou noir (lumiere courbee, disque qui tourne) et le personnage qui flotte devant
+let dessine=()=>{};
+{const cv=$('vue'),g=cv.getContext('webgl2',{antialias:true,alpha:false});
+if(!g){dessine=()=>{const k=cv.getContext('2d');cv.width=320;cv.height=400;k.imageSmoothingEnabled=false;if(!skin)return;const s=pour(skin),p=(x,y,w,h,X,Y)=>k.drawImage(s,x,y,w,h,X*8+96,Y*8+72,w*8,h*8);p(20,20,8,12,4,8);p(4,20,4,12,4,20);p(20,52,4,12,8,20);p(44,20,4,12,0,8);p(36,52,4,12,12,8);p(8,8,8,8,4,0);p(40,8,8,8,4,0);$('aide').textContent=''}}
+else{
+const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(o));return o},pr=(v,f)=>{const p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,v));g.attachShader(p,sh(g.FRAGMENT_SHADER,f));g.linkProgram(p);const u={};for(let i=0;i<g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i++){const n=g.getActiveUniform(p,i).name;u[n]=g.getUniformLocation(p,n)}return{p,u}};
+const plein='out vec2 q;void main(){q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(q,0,1);}';
+const trou=pr(plein,`in vec2 q;out vec4 c;uniform float t,r;uniform vec2 m;
+float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float feu(float R,float a,float s){vec3 p=vec3(cos(a)*3.,sin(a)*3.,R*2.6+s);return n(p)*.5+n(p*vec3(2,2,2.3))*.3+n(p*vec3(3.6,3.6,5.))*.2;}
+vec3 teinte(float x){return mix(mix(vec3(.55,.13,.03),vec3(1.,.50,.16),smoothstep(.25,.62,x)),mix(vec3(1.,.86,.66),vec3(.74,.85,1.),smoothstep(.95,1.35,x)),smoothstep(.60,1.,x));}
+void main(){float in_=.17+m.y*.05,ro=.30;vec3 o=vec3(0,sin(in_),cos(in_))*34.,f=-normalize(o),d=normalize(cross(f,vec3(0,1,0))),u=cross(d,f);vec2 s=q*vec2(r,1.);s=mat2(cos(ro),-sin(ro),sin(ro),cos(ro))*s;s+=m*.02;
+vec3 v=normalize(f+(d*s.x+u*s.y)*.54),p=o;float h=dot(cross(p,v),cross(p,v)),T=1.;vec3 C=vec3(0);bool nuit=false;
+for(int i=0;i<150;i++){float R=length(p),k=clamp(.075*(R-1.6),.035,1.8);v+=-3.*h*p/pow(R,5.)*k;vec3 z=p+v*k;
+if(p.y*z.y<0.){vec3 x=mix(p,z,p.y/(p.y-z.y));float D=length(x.xz);if(D>5.6&&D<19.){float a=atan(x.z,x.x),O=1.1*pow(D/6.,-1.5),f1=fract(t*.11),f2=fract(t*.11+.5),b1=feu(D,a-O*(f1-.5)*9.,0.),b2=feu(D,a-O*(f2-.5)*9.,7.),w=abs(2.*f1-1.),b=mix(b1,b2,w);
+float g_=1.+.42*pow(D/6.,-.5)*dot(normalize(vec3(x.z,0,-x.x)),-normalize(v)),e=smoothstep(5.6,6.5,D)*pow(clamp((19.-D)/11.,0.,1.),1.6),A=clamp(e*(.42+1.35*(b-.32)),0.,.96);C+=T*A*teinte(g_*(.98-.018*(D-6.))+.18*(b-.5))*pow(g_,2.1)*pow(D/6.,-1.9)*(.55+1.7*b)*1.75;T*=1.-A;}}
+p=z;R=length(p);if(R<2.04){nuit=true;break;}if(R>38.&&dot(p,v)>0.)break;}
+if(!nuit){vec3 e=normalize(v);vec3 S=floor(e*150.);float a=h1(S);vec3 w=fract(e*150.)-.5;C+=T*smoothstep(.985,1.,a)*smoothstep(.42,.0,length(w))*mix(vec3(.7,.8,1.),vec3(1.,.85,.7),fract(a*91.))*(.7+.5*sin(t*1.3+a*400.));float b=n(e*3.+4.)*n(e*6.);C+=T*b*b*vec3(.16,.10,.34)*1.2;}
+float R0=length(s)*34.*.54;C+=vec3(1.,.95,.86)*exp(-pow((R0-5.35)/.09,2.))*.85*T;c=vec4(1.-exp(-C*1.25),1);}`);
+const pose=pr(plein,'in vec2 q;out vec4 c;uniform sampler2D s;void main(){vec4 a=texture(s,q*.5+.5),b=vec4(0);for(int i=0;i<12;i++){float z=float(i)*.5236;b+=textureLod(s,q*.5+.5+vec2(cos(z),sin(z))*(i%2==0?.018:.036),0.);}c=vec4(a.rgb+b.rgb/12.*.32,1);}');
+const corps=pr('layout(location=0)in vec3 p;layout(location=1)in vec2 u;layout(location=2)in vec3 k;uniform mat4 P,M;out vec2 U;out vec3 N,W;void main(){vec4 w=M*vec4(p,1);W=w.xyz;U=u;N=mat3(M)*k;gl_Position=P*w;}','in vec2 U;in vec3 N,W;out vec4 c;uniform sampler2D s;uniform float a;void main(){vec4 x=texture(s,U);if(x.a<.5)discard;vec3 n=normalize(N),e=normalize(-W);float cle=max(dot(n,normalize(vec3(-.35,.65,.75))),0.),f=pow(1.-max(dot(n,e),0.),2.);vec3 l=vec3(.40,.38,.46)+vec3(.56,.53,.50)*cle+vec3(1.,.55,.22)*(max(dot(n,normalize(vec3(.9,.25,-.45))),0.)*.55)+vec3(.72,.84,1.)*(max(dot(n,normalize(vec3(-.95,.1,-.4))),0.)*1.0);c=vec4(x.rgb*l+vec3(1.,.7,.45)*f*.10,1)*a;c.a=1.;}');
+// le personnage : 10 morceaux, chacun avec sa deuxieme couche (veste, manches, cheveux)
+let morceaux=[];const vao0=g.createVertexArray();
+function boite(x,y,z,w,h,d,tu,tv,W,D,r0,H,gr){const jh=r0>0,jb=r0===0&&H===6;const o=[],X=[x-gr,x+w+gr],Y=[y-gr,y+h+gr],Z=[z-gr,z+d+gr],v0=tv+D+r0,v1=v0+H,F=[[[X[1],Y[1],Z[1]],[X[0],Y[1],Z[1]],[X[0],Y[0],Z[1]],[X[1],Y[0],Z[1]],tu+D+W,v0,tu+D,v1,[0,0,1]],[[X[0],Y[1],Z[0]],[X[1],Y[1],Z[0]],[X[1],Y[0],Z[0]],[X[0],Y[0],Z[0]],tu+2*D+2*W,v0,tu+2*D+W,v1,[0,0,-1]],[[X[0],Y[1],Z[1]],[X[0],Y[1],Z[0]],[X[0],Y[0],Z[0]],[X[0],Y[0],Z[1]],tu+D,v0,tu,v1,[-1,0,0]],[[X[1],Y[1],Z[0]],[X[1],Y[1],Z[1]],[X[1],Y[0],Z[1]],[X[1],Y[0],Z[0]],tu+2*D+W,v0,tu+D+W,v1,[1,0,0]],[[X[1],Y[1],Z[0]],[X[0],Y[1],Z[0]],[X[0],Y[1],Z[1]],[X[1],Y[1],Z[1]],tu+D+W,jh?v0:tv,tu+D,jh?v0+.9:tv+D,[0,1,0]],[[X[1],Y[0],Z[1]],[X[0],Y[0],Z[1]],[X[0],Y[0],Z[0]],[X[1],Y[0],Z[0]],jb?tu+D+W:tu+D+2*W,jb?v1:tv+D,jb?tu+D:tu+D+W,jb?v1-.9:tv,[0,-1,0]]];
+for(const[a,b,c,e,u1,vA,u0,vB,n]of F){const V=[[a,u1,vA],[b,u0,vA],[c,u0,vB],[e,u1,vB]];for(const i of[0,1,2,0,2,3])o.push(...V[i][0],V[i][1]/64,V[i][2]/64,...n)}return o}
+const tx=g.createTexture();
+function monte(){const w=fins?3:4,L=(tu,tv,ou,ov,W,sg)=>[(gr,a,b)=>boite(sg>0?-1:-W+1,-4,-2,W,6,4,a,b,W,4,0,6,gr),(gr,a,b)=>boite(sg>0?-1:-W+1,-6,-2,W,6.35,4,a,b,W,4,6,6,gr)].map(f=>[...f(0,tu,tv),...f(.27,ou,ov)]),J=(tu,tv,ou,ov)=>[[0,-6,0],[6,-6,.35]].map(([r,y,e])=>[...boite(-2,y,-2,4,6+e,4,tu,tv,4,4,r,6,0),...boite(-2,y,-2,4,6+e,4,ou,ov,4,4,r,6,.25)]);
+const B=[[...boite(-4,-6,-2,8,12,4,16,16,8,4,0,12,0),...boite(-4,-6,-2,8,12,4,16,32,8,4,0,12,.26)],[...boite(-4,0,-4,8,8,8,0,0,8,8,0,8,0),...boite(-4,0,-4,8,8,8,32,0,8,8,0,8,.5)],...L(40,16,40,32,w,-1),...L(32,48,48,48,w,1),...J(0,16,0,32),...J(16,48,0,48)];
+for(const m of morceaux){g.deleteBuffer(m.b);g.deleteVertexArray(m.v)}morceaux=B.map(d=>{const v=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(v);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array(d),g.STATIC_DRAW);[[0,3,0],[1,2,12],[2,3,20]].forEach(([l,k,o])=>{g.enableVertexAttribArray(l);g.vertexAttribPointer(l,k,g.FLOAT,false,32,o)});return{v,b,n:d.length/8}});
+g.bindTexture(g.TEXTURE_2D,tx);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,skin);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.NEAREST],[g.TEXTURE_MAG_FILTER,g.NEAREST],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[i*4+j]+=a[k*4+j]*b[i*4+k];return o},T=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]),E=s=>new Float32Array([s,0,0,0,0,s,0,0,0,0,s,0,0,0,0,1]),X=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])},Y=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},Zr=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1])},M=(...l)=>l.reduce(mul),dg=Math.PI/180,li=x=>(x=Math.max(0,Math.min(1,x)),x*x*x*(x*(6*x-15)+10));
+let ne=-99,lac=0,vit=0,tire=null,fbo,ft,fw=0,fh=0;
+// les gestes : il flotte, regarde autour de lui, et salue quand son skin arrive
+function pose3(t){const s=(p,d=0)=>Math.sin(t*2*Math.PI/p+d),a=t-ne,w=li((a-.9)/.7)*(1-li((a-3.6)/.9)),ar=li(a/1.1),B=M(T(0,.10+.06*s(5.2)-(1-ar)*.9,-5.5-(1-ar)*1.2),Y(lac+(8*s(13)+(1-ar)*200)*dg),X((9+4*s(7.1))*dg),Zr(3*s(9.3)*dg),E(1/16)),tete=M(B,T(0,6,0),Y((16*s(11,.6)*(1-w))*dg),X((-9+5*s(6.3,1))*dg)),bras=(c,av,ec,pl)=>{const h=M(B,T(c*(fins?4.55:4.75),3.75,0),Zr(c*ec*dg),X(-av*dg));return[h,M(h,T(0,-4,0),X(-pl*dg))]},jam=(c,av,pl)=>{const h=M(B,T(c*2,-6,0),Zr(c*3*dg),X(-av*dg));return[h,M(h,T(0,-6,0),X(pl*dg))]};
+return[B,tete,...bras(-1,14+7*s(6.1)+w*4,24+7*s(5.4)+w*112,20+8*s(4.7)+w*(24+24*Math.sin(t*9))),...bras(1,12+7*s(5.7,2),27+7*s(6.6,1),24+8*s(5.1,2)),...jam(-1,14+8*s(6.8,1),24+10*s(6.2,1)),...jam(1,-3+8*s(6.8,3.6),28+10*s(5.9,3))]}
+function image(ms){const t=ms/1000,dp=Math.min(devicePixelRatio||1,2)*(cv.clientWidth<500?1.5:1.25),W=Math.round(cv.clientWidth*dp),H=Math.round(cv.clientHeight*dp);if(!W)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+const w=Math.min(620,cv.clientWidth*1.15)|0,h=(w*H/W)|0;if(!fbo||fw!==w||fh!==h){fw=w;fh=h;fbo=fbo||g.createFramebuffer();ft=ft||g.createTexture();g.bindTexture(g.TEXTURE_2D,ft);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);g.bindFramebuffer(g.FRAMEBUFFER,fbo);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,ft,0)}
+g.bindVertexArray(vao0);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.bindFramebuffer(g.FRAMEBUFFER,fbo);g.viewport(0,0,w,h);g.useProgram(trou.p);g.uniform1f(trou.u.t,t+20);g.uniform1f(trou.u.r,W/H);g.uniform2f(trou.u.m,Math.sin(t*.21),Math.sin(t*.17));g.drawArrays(g.TRIANGLES,0,3);
+g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);g.useProgram(pose.p);g.bindTexture(g.TEXTURE_2D,ft);g.clear(g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,3);
+if(!morceaux.length)return;if(!tire){lac+=vit;vit*=.95;lac-=Math.sin(lac)*.012*(Math.abs(vit)<.004)}
+g.enable(g.DEPTH_TEST);g.useProgram(corps.p);const f=1/Math.tan(17*dg),n=.1,l=30;g.uniformMatrix4fv(corps.u.P,false,new Float32Array([f*H/W,0,0,0,0,f,0,0,0,0,(l+n)/(n-l),-1,0,0,2*l*n/(n-l),0]));g.uniform1f(corps.u.a,li((t-ne)/.8));g.bindTexture(g.TEXTURE_2D,tx);pose3(t).forEach((m,i)=>{g.uniformMatrix4fv(corps.u.M,false,m);g.bindVertexArray(morceaux[i].v);g.drawArrays(g.TRIANGLES,0,morceaux[i].n)})}
+const calme=matchMedia('(prefers-reduced-motion:reduce)');let fige=0;const tour=ms=>{if(!calme.matches)image(ms);else if(fige){image(9000);fige=0}requestAnimationFrame(tour)};fige=1;requestAnimationFrame(tour);
+cv.onpointerdown=e=>{tire=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(tire===null)return;vit=(e.clientX-tire)*.012;lac+=vit;tire=e.clientX;fige=1};cv.onpointerup=cv.onpointercancel=()=>tire=null;
+dessine=neuf=>{if(!skin)return;monte();if(neuf)ne=calme.matches?-99:performance.now()/1000;fige=1;$('aide').textContent='Fais-le tourner avec la souris'};
+}}
+function prends(im){if(im.width!==64||(im.height!==64&&im.height!==32))return dit("Ce n'est pas un skin. L'image doit faire 64 pixels sur 64.",1);skin=normal(im);fins=im.height===64&&vide(skin,54,24);$(fins?'fins':'larges').checked=true;$('bras').hidden=false;$('donne').disabled=false;dessine(true);dit('Skin trouvé, bras '+(fins?'fins':'larges')+'. Tu peux télécharger ton pack.')}
+async function lis(b){try{const u=URL.createObjectURL(b),im=new Image;im.src=u;await im.decode();prends(im);URL.revokeObjectURL(u)}catch{dit("Je n'arrive pas à lire cette image. Choisis le fichier .png de ton skin.",1)}}
+$('cherche').onsubmit=async e=>{e.preventDefault();const n=$('pseudo').value.trim();if(!/^\w{2,16}$/.test(n))return dit('Ce pseudo ne ressemble pas à un pseudo Minecraft.',1);dit('Je cherche le skin de '+n+'.');
+for(const u of['https://mc-heads.net/skin/','https://minotar.net/skin/']){try{const r=await fetch(u+n);if(!r.ok)continue;const b=await r.blob();if(!b.type.startsWith('image'))continue;return lis(b)}catch{}}
+dit('',1);const a=document.createElement('a');a.href='https://minotar.net/download/'+n;a.target='_blank';a.rel='noopener';a.textContent='Clique ici pour télécharger ton skin';$('etat').append("Je n'ai pas pu le prendre tout seul. ",a,', puis dépose le fichier juste au-dessus.')};
+const D=$('depot'),F=$('fichier');D.onclick=()=>F.click();D.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();F.click()}};F.onchange=()=>F.files[0]&&lis(F.files[0]);
+addEventListener('dragover',e=>{e.preventDefault();D.classList.add('dessus')});addEventListener('dragleave',()=>D.classList.remove('dessus'));addEventListener('drop',e=>{e.preventDefault();D.classList.remove('dessus');e.dataTransfer.files[0]&&lis(e.dataTransfer.files[0])});
+for(const i of['larges','fins'])$(i).onchange=()=>{fins=$('fins').checked;dessine()};
+// le pack : un zip ecrit a la main, sans aucune bibliotheque
+const T=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0}),crc=d=>{let c=~0;for(const b of d)c=T[(c^b)&255]^c>>>8;return~c>>>0};
+function zip(L){const o=[],d=[];let p=0;const n16=v=>[v&255,v>>8&255],n32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255];for(const[n,b]of L){const N=new TextEncoder().encode(n),t=[...n16(20),0,0,0,0,0,0,0x21,0x5b,...n32(crc(b)),...n32(b.length),...n32(b.length),...n16(N.length),0,0];o.push(new Uint8Array([80,75,3,4,...t]),N,b);d.push(new Uint8Array([80,75,1,2,20,0,...t,0,0,0,0,0,0,0,0,0,0,...n32(p)]),N);p+=30+N.length+b.length}const s=d.reduce((a,b)=>a+b.length,0);return new Blob([...o,...d,new Uint8Array([80,75,5,6,0,0,0,0,...n16(L.length),...n16(L.length),...n32(s),...n32(p),0,0])],{type:'application/zip'})}
+async function pack(){const c=pour(skin),b=new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer()),m=new TextEncoder().encode(JSON.stringify({pack:{description:'Mon skin, pour Le roi et le traitre',min_format:[88,0],max_format:[200,0]}}));return zip([['pack.mcmeta',m],['pack.png',b],['assets/sanctuaire/textures/item/tb54a571063.png',b],['assets/voleur/textures/item/tb54a571063.png',b],['assets/souvenir/textures/item/tr_joueur.png',b]])}
+$('donne').onclick=async()=>{const u=URL.createObjectURL(await pack()),a=document.createElement('a');a.href=u;a.download='Mon_skin.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);dit('Mon_skin.zip est dans tes téléchargements. Suis les 4 étapes ci-dessous.')};
+self.essai={lis,pack};
+}
+</script>
+</body>
+</html>
